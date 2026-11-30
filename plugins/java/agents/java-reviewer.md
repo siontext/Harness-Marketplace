@@ -68,7 +68,8 @@ skills:
 - 에러 처리가 설계대로 되었는가
 - 데이터 흐름이 설계와 일치하는가
 - 설계에 없는 불필요한 코드가 추가되지 않았는가
-- 참조 스킬(`java-style`, `spring-boot-conventions`, `layered-architecture`)의 규칙을 기준으로 코드 컨벤션을 검증한다
+- 참조 스킬(`java-style`, `spring-boot-conventions`, `layered-architecture`, `core:oop-principles`, `core:general-style`)의 규칙을 기준으로 코드 컨벤션을 검증한다
+- 값 객체와 주석을 본다: 같은 타입 값이 Port에 나란히 넘어가거나 같은 검사가 되풀이되는데 값 객체가 없지 않은가, DTO와 Presentation이 값 객체를 담거나 읽지 않는가, 번호 주석이 없고 순서를 보여 주는 메서드에 단계 주석이 고르게 있는가
 - 불일치 발견 시 수정한 뒤 **2(컴파일 확인)로 돌아간다**.
 - 수정 → 재검증 루프가 3회 반복되면 미해결 이슈로 기록하고 다음으로 넘어간다.
 

@@ -1,6 +1,6 @@
 ---
 name: java-style
-description: Java 코드 스타일 가이드라인 — 네이밍, 포맷, import, 예외 처리 규칙. Java 코드를 작성하거나 리뷰할 때 참조.
+description: Java 코드 스타일 가이드라인 — 네이밍, 포맷, import, 예외 처리, 객체 생성과 값 객체(VO), Javadoc·주석 규칙. Java 코드를 작성하거나 리뷰할 때 참조.
 ---
 
 # Java Code Style Guide
@@ -22,7 +22,7 @@ description: Java 코드 스타일 가이드라인 — 네이밍, 포맷, import
 ## 메서드
 
 - 한 메서드 30줄 이내 권장. 초과 시 분리 검토.
-- 파라미터 3개 이내 권장. 초과 시 객체로 묶기.
+- 파라미터 3개 이내 권장. 넘으면 늘 함께 다니는 값(Data Clumps)이 있는지 보고, 있으면 객체로 묶는다. 없으면 그대로 둔다. 숫자를 맞추려고 관계없는 값을 묶지 않는다.
 - 메서드명은 동사로 시작 (예: `create`, `find`, `update`, `delete`).
 - 하나의 메서드는 하나의 책임만 수행.
 
@@ -66,9 +66,47 @@ description: Java 코드 스타일 가이드라인 — 네이밍, 포맷, import
 
 - 객체는 자기 자신을 생성할 책임을 가진다. 생성자를 `private`으로 닫고 정적 팩토리 메서드로 생성한다.
 - 팩토리 메서드는 **생성 의도를 이름으로 표현**한다 (예: `create()`, `restore()`, `of()`).
-- 유효성 검증을 팩토리 메서드 안에서 수행하여, 객체가 존재하는 순간 유효함을 보장한다.
+- 유효성 검증을 팩토리 메서드 안에서 수행하여, 객체가 존재하는 순간 유효함을 보장한다. 값 객체는 검증을 `init`·생성자에 적는다 (아래 "값 객체 (VO)").
 - DB 복원용 `restore()` 팩토리 메서드를 반드시 함께 정의한다 (Infrastructure → Domain 변환에 필요).
-- Command, Result 등 값 객체도 동일하게 `private constructor` + `companion object of()` 패턴을 적용한다.
+- Command, Result 같은 DTO도 동일하게 `private constructor` + `companion object of()` 패턴을 적용한다.
+
+### 값 객체 (VO)
+
+만드는 기준, 검사 자리, 다니는 범위, 이름은 `core:oop-principles`의 "값 객체"를 따른다. Java/Kotlin에서는 이렇게 쓴다.
+
+```kotlin
+// domain/user/vo/UsernameVO.kt — 타입만 나누는 값 객체 (값 자체의 규칙이 없다. 입력 모양은 요청 DTO가 검사한다)
+data class UsernameVO private constructor(val value: String) {
+    companion object {
+        fun from(value: String): UsernameVO = UsernameVO(value)
+    }
+}
+
+// domain/post/vo/PostTitleVO.kt — 자기 규칙을 갖는 값 객체
+data class PostTitleVO private constructor(val value: String) {
+    init {
+        if (value.isBlank()) throw PostTitleBlankException()
+        if (value.length > MAX_LENGTH) throw PostTitleTooLongException(value.length)
+    }
+
+    companion object {
+        private const val MAX_LENGTH = 100
+
+        fun from(value: String): PostTitleVO = PostTitleVO(value)
+    }
+}
+
+// application — Service가 Command의 String을 값 객체로 바꿔 Port에 넘긴다
+val user = userPort.getByUsername(UsernameVO.from(command.username))
+```
+
+- 생성자를 닫고 `from(value)`로 만든다. 원시 값으로부터 만드는 것이라 이름이 `from`이다.
+- 규칙은 `init { }` 안에 `if (…) throw …`로 차례로 적는다. `from()` 안에 적으면 `data class`의 `copy()`가 검사를 건너뛴다.
+- Java는 `final` 클래스에 `private` 생성자와 정적 `from()`을 두고 검사는 생성자에 적는다. `record`를 쓰면 생성자를 닫을 수 없으므로 검사를 compact constructor에 적는다.
+- 칸이 여럿인 값 묶음(`Money`)도 값 객체다. 이름에 `VO`를 붙이지 않고 도메인 패키지에 둔다.
+- `VO`의 패키지는 `domain/<도메인>/vo/`다.
+- 바깥으로 나가는 자리(로그, JPA Entity, 외부 API 요청)에는 `value`를 꺼내 넘긴다. 민감한 값을 감싼 값 객체는 `toString()`을 덮어써 값을 가린다.
+- DTO가 담는 값과 값 객체로 바꾸는 자리는 `layered-architecture`의 "핵심 규칙 요약" 6번을 따른다.
 
 ## 주석 및 Javadoc
 
@@ -130,6 +168,8 @@ Order save(Order order);
 
 - 코드가 "뭘 하는지"는 주석 불필요 — 코드 자체가 설명해야 함.
 - **"왜 이렇게 하는지"**만 주석으로 남긴다 (비즈니스 규칙, 우회 사유, 제약 조건).
+- 번호 주석(`① ②`, `1. 2.`)은 달지 않는다.
+- "뭘 하는지"를 쓰지 않는다는 규칙의 예외: 순서를 보여 주는 메서드에는 단계마다 주석 한 줄을 둔다 (`core:general-style`의 "주석").
 
 ```java
 // 좋음 — "왜"를 설명
@@ -138,7 +178,7 @@ if (order.getCreatedAt().isBefore(now().minusDays(30))) {
     throw new CancellationExpiredException();
 }
 
-// 나쁨 — 코드를 반복
+// 나쁨 — 코드를 반복 (순서를 보여 주는 메서드의 단계 주석이 아닌 곳)
 // 30일 이전인지 확인한다
 if (order.getCreatedAt().isBefore(now().minusDays(30))) {
 ```

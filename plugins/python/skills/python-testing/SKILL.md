@@ -127,7 +127,7 @@ async def test_상품을_물으면_상품_조회_도구를_부른다() -> None:
 | `app/infrastructure/__init__.py` (`Platform`) | `tests/infrastructure/test_platform.py` |
 | `main.py` (`app/` 밖) | `tests/test_main.py` |
 
-- 파일 이름은 `test_<코드 파일 이름>`이 기본이다. 한 파일의 일부만 따로 볼 때는 그 일의 이름을 쓴다 (`routes.py`의 `/health` → `tests/presentation/test_health.py`).
+- 파일 이름은 `test_<코드 파일 이름>`이 기본이다. 한 파일의 일부만 따로 볼 때는 그 일의 이름을 쓴다 (`routes.py`의 `/health` → `tests/presentation/test_health.py`). 여러 파일에 걸친 확인은 그 파일들의 공통 상위 폴더에 그 일의 이름으로 둔다 (frozen dataclass가 모두 불변인지 → `tests/test_immutable.py`, 이름 인자 전용인지 → `tests/test_keyword_only.py`, 값 객체만이면 `tests/domain/<기능>/vo/test_immutable.py`).
 - 여러 폴더의 테스트가 같이 쓰는 가짜와 픽스처는 `tests/fakes.py`, `tests/conftest.py`에 둔다.
 - `tests/`와 그 아래 모든 폴더에 빈 `__init__.py`를 둔다. 없으면 pytest가 테스트 폴더를 import 경로 맨 앞에 넣어, 다른 폴더의 같은 이름 테스트 파일끼리 부딪히고, 진짜 패키지와 이름이 같은 테스트 폴더가 그 패키지를 가린다.
 
@@ -214,6 +214,8 @@ def test_서버가_켜지면_채팅_서비스를_조립해_둔다(monkeypatch: p
 | 값 되돌리기 | 이번에 바꾼 상수·쿼리 조건을 예전 값으로 |
 | 호출 빼기 | 저장·닫기처럼 꼭 불러야 하는 한 줄을 지운다 |
 | 예외 바꾸기 | 던지는 예외나 이유별 생성 메서드를 다른 것으로 |
+| 인자 뒤바꾸기 | 같은 타입 값 둘을 넘기는 자리에서 두 값을 바꿔 넘긴다 |
+| 불변·이름 인자 전용 풀기 | `frozen=True`, `kw_only=True`, 서명의 `*`를 뺀다 |
 
 하는 법:
 
@@ -225,6 +227,7 @@ def test_서버가_켜지면_채팅_서비스를_조립해_둔다(monkeypatch: p
 6. 결과를 "바꾼 곳 | 실패한 테스트 | 잡혔나" 표로 남긴다. 놓친 것은 테스트를 보강한다. 테스트로 드러나지 않는 코드면 그 코드가 필요한지부터 본다.
 
 - 새 패키지(`mutmut` 등)를 설치하지 않는다. 복사·바꾸기·실행은 짧은 스크립트로 돌린다.
+- `frozen=True`, `kw_only=True`, `*`를 빼는 변이는 동작을 확인하는 테스트로는 잡히지 않는다. 따로 확인하는 테스트를 둔다: 만든 뒤 값을 바꾸면 `FrozenInstanceError`가 나는지, 이름 없이 순서로 부르면 `TypeError`가 나는지. 클래스마다 되풀이하지 말고 매개변수(`parametrize`)로 한 번에 확인한다. 일부러 틀리게 쓰는 코드라 Pyrefly에 걸리므로, 테스트 함수가 대상을 `Any`로 받게 한다 (`def test_…(value_object: Any)`).
 - 모든 줄을 바꿔 볼 필요는 없다. 이번 범위에서 새로 쓰거나 바꾼 검사·분기·경계값·꼭 불러야 하는 호출은 빠짐없이 본다.
 - 실제 DB 같은 바깥 시스템에 붙는 테스트가 있으면, 그 테스트로만 잡히는 변이가 있는지도 따로 돌려 본다. 기본 실행에서 빠지는 테스트는 기본 실행만으로 잡혔는지 알 수 없다.
 
