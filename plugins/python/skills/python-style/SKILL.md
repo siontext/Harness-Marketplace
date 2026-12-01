@@ -1,6 +1,6 @@
 ---
 name: python-style
-description: Python 코드 스타일 가이드 — 클래스가 기본(모듈 함수는 프레임워크가 요구하는 곳만), 이름 규칙(생성 메서드 이름 포함), import, 메서드, 타입 표시, 데이터 모델(pydantic·TypedDict·frozen dataclass), 예외, 비동기, 로그, 한국어 Google 독스트링(도구 메서드는 LLM용 설명). Python 코드를 작성하거나 리뷰할 때 참조.
+description: Python 코드 스타일 가이드 — 클래스가 기본(모듈 함수는 프레임워크가 요구하는 곳만), 이름 규칙(생성 메서드 이름 포함), import, 메서드(이름 인자 전용), 타입 표시, 데이터 모델(pydantic·TypedDict·frozen dataclass·값 객체), 예외, 비동기, 로그, 한국어 Google 독스트링(도구 메서드는 LLM용 설명), 구현 주석. Python 코드를 작성하거나 리뷰할 때 참조.
 ---
 
 # Python Code Style Guide
@@ -19,7 +19,7 @@ Python 3.11 기준이다. 포맷과 import 정리는 Ruff가 맡는다 (`python-
 - 그 밖의 코드는 모두 클래스의 메서드다. 도우미도 그것을 쓰는 클래스의 비공개 메서드(`_` 접두사)로 둔다. `self`를 쓰지 않으면 `@staticmethod`로 둔다.
 - 다른 것으로부터 만드는 일은 `from_<원본>` `@classmethod`로 둔다 (`Platform.from_settings()`, `OrderResult.from_order()`). 설정은 예외다. `Settings()`로 만들면 `pydantic-settings`가 환경 변수에서 값을 읽는다. 조립은 `Container` 클래스가 한다 (`agent-architecture`의 "조립").
 - 도구는 `<기능>Tools` 클래스의 메서드, LangChain 미들웨어는 `AgentMiddleware`를 물려받은 클래스, `StateGraph` 노드는 어댑터의 메서드다 (`langgraph-conventions`). 다른 그래프에 꽂으라고 내놓는 노드는 presentation의 노드 클래스다 (`agent-architecture`의 "입구가 LangGraph 노드일 때"). 함수에 붙이는 데코레이터(`@tool`, `@wrap_model_call`)로 만들지 않는다.
-- 클래스가 의존하는 동작을 함수로 넘기지 않는다 (`now: Callable[[], datetime]` ✕). 포트(`Clock`)로 받는다. 서버가 꺼질 때 부를 닫기 메서드(`Platform.closers`에 넣는 `client.aclose`)와 프레임워크에 넘기는 메서드(`tool(self.get_product)`)만 값으로 넘긴다.
+- 클래스가 의존하는 동작을 함수로 넘기지 않는다 (`now: Callable[[], datetime]` ✕). 포트(`Clock`)로 받는다. 서버가 꺼질 때 부를 닫기 메서드(`Platform.closers`에 넣는 `client.aclose`), 프레임워크에 넘기는 메서드(`tool(self.get_product)`), 할 일을 받아 돌려 주는 도우미에 넘기는 일(`self._time_limit.run(...)`, 다시 시도에 넘기는 `lambda`)만 값으로 넘긴다.
 - **클래스가 쓰는 다른 객체는 생성자로 받는다.** 설정 값도 바꿔 끼울 구현도 없는 도우미(`SentenceSplitter`, `ErrorRuleBook`)만 생성자 안에서 만든다.
 - 정적 메서드만 모은 클래스(`class Utils:`에 `@staticmethod`만)는 만들지 않는다. 이름만 클래스인 함수 묶음이다. 메서드는 인스턴스를 만들어 부른다.
 - 모듈 수준에 둘 수 있는 것: 상수, `logger`, 프레임워크 객체(`app`, `router`), 모듈이 내놓는 인스턴스(`local.py`의 `factory`).
@@ -59,7 +59,9 @@ Python 3.11 기준이다. 포맷과 import 정리는 Ruff가 맡는다 (`python-
 ## 메서드
 
 - 한 메서드 30줄 이내 권장. 넘으면 분리 검토.
-- 인자 3개 이내 권장(`self` 제외). 넘으면 데이터 모델로 묶는다.
+- 인자 3개 이내 권장(`self` 제외). 넘으면 늘 함께 다니는 값(Data Clumps)이 있는지 보고, 있으면 데이터 모델로 묶는다. 없으면 그대로 둔다. 숫자를 맞추려고 관계없는 값을 묶지 않는다.
+- **같은 타입 인자가 나란한 공개 메서드는 이름 인자 전용(`*`)으로 받는다.** 순서를 바꿔 넘겨도 타입 검사가 잡지 못한다 (`def blocked(cls, *, code: str, message: str)`). 타입이 다른 값 객체로 나눌 수 있으면 값 객체가 먼저다 (`core:oop-principles`의 "값 객체").
+- 콜백에 값을 묶어 넘길 때는 `functools.partial` 대신 `lambda`를 쓴다 (`lambda attempt: self._ask_once(prompt, attempt)`). `partial`은 인자가 빠져도 Pyrefly가 잡지 못한다.
 - 하나의 메서드는 하나의 책임만 수행.
 - **한 메서드 안의 문장은 같은 높이로 적는다 (추상화 수준 통일, SLAP).** 업무 단계(검사한다, 저장한다)와 기술 세부(`asyncio` 사용법, 정규식 반복, 재시도 반복)를 한 메서드에 섞지 않는다. 기술 세부는 이름 붙은 메서드나 도우미 클래스(`TimeLimit`)로 빼고 그 이름으로 부른다.
 - **파이썬 전용 장치로 줄 수를 줄이지 않는다.** Java·Kotlin 개발자가 처음 봐도 읽히게 평범한 `for`·`if`로 쓴다. 아래는 쓰지 않는다.
@@ -113,9 +115,11 @@ Python 3.11 기준이다. 포맷과 import 정리는 Ruff가 맡는다 (`python-
 | 내부 값 묶음 | `@dataclass(frozen=True)` | Java record와 같다. 값 비교·변경 불가 |
 
 - 내부 값 묶음은 반드시 `frozen=True`. 안 붙이면 값을 바꿀 수 있는 일반 클래스가 된다.
+- **같은 타입 칸이 둘 이상이면 `kw_only=True`를 붙인다** (`@dataclass(frozen=True, kw_only=True)`). 순서로 만들면 두 값이 바뀌어도 타입 검사가 잡지 못한다.
 - 만들 때 검증은 `__post_init__`에서 한다. 어떤 경로로 만들든 잘못된 객체가 생기지 않는다. 객체는 자기 값이 올바른지 스스로 책임진다 (자기 검증).
 - 노드 입구에서 State를 읽는 요청 DTO는 예외다 (`agent-architecture`의 "입구가 LangGraph 노드일 때").
-- **생성 때 검사는 생성자(`__post_init__`, `__init__`) 안에 `if … raise …`로 한눈에 보이게 쓴다.** 검사를 `_validate_…()`·`_reject_…()` 메서드로 빼서 다른 곳으로 보내지 않는다. 생성자만 읽으면 어떤 규칙이 있는지 다 보여야 한다. 조건이 한 줄로 읽히지 않으면 조건만 물음 메서드(`_has_duplicate_code()`처럼 True/False를 돌려주는 것)로 빼고 `raise`는 생성자에 둔다. Kotlin의 `init`·`from()` 안에 `if (…) throw …`를 차례로 적는 모양과 같다.
+- **생성 때 검사는 생성자(`__post_init__`, `__init__`) 안에 `if … raise …`로 한눈에 보이게 쓴다.** 검사를 `_validate_…()`·`_reject_…()` 메서드로 빼서 다른 곳으로 보내지 않는다. 생성자만 읽으면 어떤 규칙이 있는지 다 보여야 한다. 조건이 한 줄로 읽히지 않으면 조건만 물음 메서드(`_has_duplicate_code()`처럼 True/False를 돌려주는 것)로 빼고 `raise`는 생성자에 둔다. Kotlin의 `init` 안에 `if (…) throw …`를 차례로 적는 모양과 같다.
+- 다른 객체에게 맡긴 검사는 그 객체가 `raise`한다 (`template.require_variables(expected)`). 그 객체만 아는 값이 예외 문구에 들어가기 때문이다 (`core:oop-principles`의 "묻지 말고 시킨다"). 생성자에는 맡기는 한 줄이 보이면 된다.
 
 ```python
 @dataclass(frozen=True)
@@ -130,15 +134,46 @@ class Money:
             raise BlankCurrencyError()
 ```
 
+### 값 객체
+
+만드는 기준, 검사 자리, 다니는 범위, 이름은 `core:oop-principles`의 "값 객체"를 따른다. Python에서는 이렇게 쓴다.
+
+```python
+# app/domain/order/vo/order_number_vo.py
+@dataclass(frozen=True)
+class OrderNumberVO:
+    """주문 번호 글 하나."""
+
+    value: str
+
+    def __post_init__(self) -> None:
+        if not self.value.strip():
+            raise InvalidOrderNumberError.blank()
+
+
+# app/application/order/service.py — 서비스가 Command의 글을 값 객체로 바꿔 포트에 넘긴다
+order = await self._orders.find(OrderNumberVO(command.order_number))
+```
+
+- 값 하나를 감싼 값 객체는 `@dataclass(frozen=True)`에 칸이 `value` 하나다. 칸이 하나라 `kw_only`는 붙이지 않는다. 이름 끝에 `VO`를 붙인다.
+- 칸이 여럿인 값 묶음(위 `Money`)도 값 객체다. 이름에 `VO`를 붙이지 않고 `app/domain/<기능>/`에 둔다. 같은 타입 칸이 둘 이상이면 `kw_only=True`를 붙인다.
+- 생성 메서드 없이 생성자로 만든다. Kotlin의 `UsernameVO.from(value)`은 생성자를 감춘 관례이고, Python에서는 생성자가 그 자리다. 규칙은 `__post_init__`에 적는다. 규칙이 없으면 `__post_init__`도 없다.
+- `VO` 파일은 `app/domain/<기능>/vo/<이름>_vo.py`에 둔다. 테스트도 같은 경로다.
+- 글이 필요한 자리(로그의 `%s`, 요청 본문, 예외 생성 메서드)에는 `.value`를 넘긴다. 값 객체를 그대로 넘기면 `OrderNumberVO(value='A-1')`이 찍힌다. `__str__`은 정의하지 않는다. 정의하면 그대로 찍을 때와 목록이나 다른 객체 안에 담겨 찍힐 때(`repr`)의 출력이 달라진다.
+- 민감한 값을 감싼 값 객체는 `value: str = field(repr=False)`로 출력에서 뺀다.
+- **값 객체와 글을 `==`로 견주면 오류 없이 늘 거짓이다. Pyrefly도 잡지 못한다.** 값 객체끼리 견준다 (`order.number == OrderNumberVO("A-1")`). 테스트의 단언도 값 객체로 견준다. 아직 검사하지 않은 바깥 글과 견줘야 할 때만 `.value`를 꺼낸다.
+- `frozen=True`를 빼도 다른 테스트는 통과한다. 만든 뒤 값을 바꿀 수 없는지 확인하는 테스트를 따로 둔다 (`python-testing`의 "변이 테스트").
+
 ## 예외 처리
 
 - 의미 있는 예외 클래스를 만든다 (예: `ProductNotFoundError`). 이름은 `Error`로 끝낸다.
 - 예외 클래스를 두는 곳은 `agent-architecture`의 "예외 위치"를 따른다 (공통 예외는 `app/common/errors.py`).
 - `except:`(아무것도 안 적음) 금지. 구체적인 예외 타입을 잡는다.
-- `except Exception`은 아래 세 곳에서만 쓰고, 그 줄 위에 이유를 주석으로 적는다. 그 밖의 곳에서는 쓰지 않는다.
+- `except Exception`은 아래 세 곳과, 정리만 하고 그대로 다시 올리는 곳(아래)에서만 쓰고, 그 줄 위에 이유를 주석으로 적는다. 그 밖의 곳에서는 쓰지 않는다.
   - LLM 호출을 감싸 `UpstreamError`로 바꾸는 곳 (`langgraph-conventions`). LLM 구현마다 던지는 예외가 다르다.
   - `SseResponse`가 `error` 이벤트로 바꾸는 곳 (`fastapi-conventions`). 스트리밍이 시작된 뒤에는 전역 핸들러가 잡지 못해 여기가 마지막 경계다.
   - 다른 에이전트 그래프에 꽂히는 노드 입구의 노드 메서드 (`agent-architecture`의 "입구가 LangGraph 노드일 때"). 노드 밖은 가져다 쓴 쪽의 코드라 여기가 마지막 경계다. 자기 앱 안의 엔드포인트·노드는 지금처럼 잡지 않고 전역 핸들러에 맡긴다 (스트리밍 중이면 `SseResponse`). 이 예외는 다른 에이전트 그래프에 꽂히는 노드에만 쓴다.
+- 정리만 하고 그대로 다시 올리는 곳: 실패했을 때만 연 것을 닫고 `raise`로 같은 예외를 올리는 경우다. 예외를 삼키지 않으므로 써도 된다. 취소(`asyncio.CancelledError`)는 `Exception`이 아니라서 잡히지 않는다. 취소 때도 닫아야 하면 `except (Exception, asyncio.CancelledError):`로 함께 잡는다. 성공했을 때도 닫아야 하면 `finally`를 쓴다.
 - 예외를 바꿔 던질 때는 원인을 잇는다: `raise ProductLookupError(...) from e`.
 - 예외 메시지에 맥락을 넣는다 (예: `"상품을 찾을 수 없다: product_id=P001"`). 키·개인정보는 넣지 않는다.
 - **프로젝트가 만든 예외는 대상 값을 받아 메시지를 스스로 만든다.** 던지는 쪽은 `raise ProductNotFoundError(product_id)`처럼 값만 넘긴다. 문구를 던지는 곳마다 적지 않는다 (`agent-architecture`의 "예외 위치"). `raise SomeError(f"… {값}")`처럼 던지는 자리에서 문구를 조립하면 위반이다.
@@ -270,3 +305,20 @@ class ProductTools:
 
 - 코드가 "무엇을 하는지"는 주석으로 쓰지 않는다. 코드가 설명해야 한다.
 - **"왜 이렇게 하는지"만** 남긴다 (업무 규칙, 우회 사유, 제약 조건).
+- 번호 주석(`① ②`, `1. 2.`)은 달지 않는다.
+- "무엇"을 쓰지 않는다는 규칙의 예외: 순서를 보여 주는 메서드에는 단계마다 주석 한 줄을 둔다 (`core:general-style`의 "주석").
+
+```python
+async def _review_step_by_step(self, command: ReviewCommand) -> ReviewResult:
+    """검토 순서. 규칙 읽기 → 목록 만들기 → 프롬프트 만들기 → LLM에 묻기."""
+    # 규칙을 저장소에서 읽는다.
+    rules = await self._repository.find_all()
+    # 읽은 것을 정렬하고 검사한 목록으로 만든다.
+    rule_book = RuleBook(rules)
+    # 그 목록과 질문으로 프롬프트를 만든다.
+    prompt = self._prompt_builder.build(rule_book, command.question)
+    # LLM에 묻는다. 다시 물을 때 규칙은 다시 읽지 않고 위에서 만든 것을 쓴다.
+    return await self._retry.run(lambda attempt: self._ask_once(prompt, attempt))
+```
+
+- 마지막 줄은 `return`이지만 LLM에 묻는 일을 하므로 단계다. `return result`처럼 값만 돌려주는 줄에는 달지 않는다.

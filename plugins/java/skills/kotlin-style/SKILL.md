@@ -10,7 +10,7 @@ description: Kotlin 코드를 작성하거나 리뷰할 때 사용하는 스타�
 - 클래스와 인터페이스는 `PascalCase`, 함수와 변수는 `camelCase`, 상수는 `UPPER_SNAKE_CASE`를 사용한다.
 - `Optional` 대신 nullable 타입을 사용한다.
 - `!!` 사용은 금지하고 `?:`, `?.let`, `requireNotNull`로 null 처리를 명시한다.
-- DTO와 Value Object는 `data class`를 우선 사용한다.
+- DTO와 Value Object는 `data class`를 우선 사용한다. Value Object는 `data class XxxVO private constructor(val value: String)`에 `companion object`의 `from()`으로 만들고, 규칙은 `init { }`에 적는다 (`java-style`의 "값 객체 (VO)").
 - 도메인 엔티티는 상태와 행위를 함께 가지는 일반 `class`로 작성한다.
 
 ## Kotlin Idiom

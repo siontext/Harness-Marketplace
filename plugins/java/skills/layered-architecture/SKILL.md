@@ -85,7 +85,9 @@ com.example.project
 ├── domain/
 │   ├── order/
 │   │   ├── Order.java                    # 도메인 모델
-│   │   ├── OrderStatus.java              # Value Object / Enum
+│   │   ├── OrderStatus.java              # Enum
+│   │   ├── vo/
+│   │   │   └── OrderNumberVO.java        # Value Object (값 하나를 감싼 것)
 │   │   ├── OrderDomainService.java       # Domain Service (선택)
 │   │   └── port/
 │   │       ├── in/
@@ -122,3 +124,4 @@ com.example.project
 3. **Adapter 네이밍**: Port명 + `Adapter` (예: `OrderPortAdapter`, `PaymentPortAdapter`).
 4. **DTO는 레이어마다 분리**. Presentation DTO와 Application DTO를 공유하지 않는다.
 5. **Domain 레이어에 Spring 어노테이션 금지**. `@Entity`, `@Autowired` 등은 Infrastructure에서만.
+6. **DTO는 원시 값을 담는다**. Command·Result·Request·Response는 `String` 같은 원시 값을 담고 값 객체를 담지 않는다. 값 객체가 있는 값은 Service가 값 객체로 바꿔 Outbound Port와 도메인 모델에 넘긴다 (저장소에서 되살릴 때는 Adapter가 만든다). 값 하나를 감싼 값 객체는 `domain/<도메인>/vo/`에 둔다. Presentation은 값 객체를 만들지도 읽지도 않는다. 값 객체를 만들지 말지는 `core:oop-principles`의 "값 객체"를 따른다.

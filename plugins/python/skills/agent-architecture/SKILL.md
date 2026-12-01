@@ -74,7 +74,7 @@ LangChain·LangGraph는 프레임워크라 바깥(`infrastructure`)에만 둔다
 
 ```python
 # app/application/agent/dto/command.py
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class ChatCommand:
     """에이전트에 넘기는 질문 한 건."""
 
@@ -88,6 +88,7 @@ command = ChatCommand(conversation_id=body.conversation_id, message=body.message
 
 - Command는 `app/application`에 두는 변하지 않는 값 묶음이다 (`@dataclass(frozen=True)`). pydantic을 쓰지 않는다. 형식 검사는 요청 모델이 이미 했다 (노드 입구면 요청 DTO의 `to_command()`가 한다).
 - `application`은 요청 모델(`ChatRequest`)을 모른다. 넘길 값이 늘면 Command에 칸을 더하고 메서드 모양은 그대로 둔다.
+- **Command와 Result는 글·숫자 같은 원시 값을 담는다. 값 객체를 담지 않는다** (코드값 Enum과 날짜는 그대로 담는다). `presentation`은 `domain`을 import하지 않으므로 값 객체를 만들지도 읽지도 않는다. 원시 값을 값 객체로 바꾸는 곳은 서비스이고, 포트와 도메인 객체가 값 객체를 받는다 (`core:oop-principles`의 "값 객체", `python-style`의 "값 객체").
 - 바꾸는 곳은 `app/presentation/routes.py`다. 입구가 LangGraph 노드면 요청 DTO의 `to_command()`다 (아래 "입구가 LangGraph 노드일 때").
 - 기능의 유스케이스가 받는 값(`GetOrderQuery`, `CancelOrderCommand`)도 같은 규칙이다 (아래 "기능 폴더").
 
@@ -127,7 +128,7 @@ class InvalidStateValueError(AppError):
         self.key = key
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class ReviewRequest:
     """State에서 읽은 검토 요청. 꼭 있어야 할 값의 검사는 to_command()가 한다."""
 
@@ -352,6 +353,7 @@ await platform.aclose()  # 끝날 때
 
 ```text
 app/domain/order/order.py                엔티티(Order), 코드값 Enum, 취소 규칙, 업무 예외
+app/domain/order/vo/                     값 하나를 감싼 값 객체 (있을 때만. 예: order_number_vo.py)
 app/application/order/
 ├── usecase.py   OrderUseCase       들어오는 포트 — 이 기능이 바깥에 제공하는 일의 목록
 ├── port.py      OrderRepository    나가는 포트 — 이 기능이 바깥에 요구하는 것
@@ -411,10 +413,14 @@ class OrderService(OrderUseCase):
 
     @override
     async def cancel_order(self, command: CancelOrderCommand) -> OrderResult:
+        # 주문을 찾는다. 없으면 업무 예외가 난다.
         order = await self._find_order(command.order_id)
-        cancelled = order.cancel(self._clock.now())  # 판단은 도메인
+        # 취소할 수 있는지는 주문(도메인)이 판단한다.
+        cancelled = order.cancel(self._clock.now())
+        # 취소된 주문을 저장한다.
         await self._orders.save(cancelled)
-        return OrderResult.from_order(cancelled)    # 엔티티를 밖으로 내보내지 않는다
+        # 엔티티를 밖으로 내보내지 않고 Result로 옮겨 담는다.
+        return OrderResult.from_order(cancelled)
 
     async def _find_order(self, order_id: str) -> Order:
         order = await self._orders.find(order_id)
@@ -734,7 +740,7 @@ Python에는 `private`, `final`, `new`가 없다. Java 문법을 흉내 내지 �
 
 | DDD 개념 | Python에서 |
 |---|---|
-| 값 객체 | `@dataclass(frozen=True)` + `__post_init__` 검증 |
+| 값 객체 | `@dataclass(frozen=True)` + `__post_init__` 검증. 값 하나를 감싼 것은 칸이 `value` 하나이고 이름 끝에 `VO`, 자리는 `app/domain/<기능>/vo/`. 만드는 기준은 `core:oop-principles`의 "값 객체", 문법은 `python-style`의 "값 객체" |
 | 엔티티 | id를 가진 클래스. 상태는 의미 있는 메서드로만 바꾼다 |
 | 애그리거트 | 엔티티 묶음. 바깥은 루트를 통해서만 접근 |
 | 리포지토리 | 포트(`ABC`)는 `app/application/<기능>/port.py`에, 구현은 `app/infrastructure/persistence/<기능>/`에. 구현은 도메인 객체를 돌려주고, 서비스가 Result로 옮겨 담는다 |

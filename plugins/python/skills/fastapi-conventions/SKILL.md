@@ -109,7 +109,7 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH, description="사용자 질문")
 ```
 
-- 요청 모델에서 길이·형식을 검사한다. 검사 실패는 FastAPI가 422로 돌려준다.
+- 요청 모델에서 길이·형식을 검사한다. 검사 실패는 FastAPI가 422로 돌려준다. 입구가 바뀌어도 지켜야 하는 규칙은 값 객체도 검사한다 (`core:oop-principles`의 "값 객체").
 - `MAX_MESSAGE_LENGTH`는 `app/presentation/schemas.py` 위쪽에 상수로 둔다. 호출하는 쪽이 다른 값을 쓰면 설계 문서 개요에 적고 그 값을 쓴다.
 - 엔드포인트는 요청 모델을 Command(`ChatCommand`)로 바꿔 에이전트에 넘긴다. 요청 모델을 `application`에 그대로 넘기지 않는다 (`agent-architecture`의 "Command").
 - 호출하는 쪽과 다른 모양이 필요하면 설계 문서 개요에 적고 그에 맞춘다.
