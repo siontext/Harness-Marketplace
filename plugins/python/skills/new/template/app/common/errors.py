@@ -43,6 +43,8 @@ class AgentTimeoutError(AppError):
         timeout_seconds: 넘긴 시간 제한(초).
     """
 
+    timeout_seconds: float
+
     def __init__(self, timeout_seconds: float) -> None:
         super().__init__(f"에이전트 실행 시간 초과: timeout_seconds={timeout_seconds}")
         self.timeout_seconds = timeout_seconds

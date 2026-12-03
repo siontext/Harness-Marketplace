@@ -16,6 +16,8 @@ class OutputBlockedError(AppError):
         guard_message: 가드레일이 준 안내 문구. 비어 있을 수 있다.
     """
 
+    guard_message: str
+
     def __init__(self, guard_message: str) -> None:
         super().__init__("출력 가드레일에 막혔다")
         self.guard_message = guard_message
@@ -30,6 +32,8 @@ class InputBlockedError(AppError):
     Attributes:
         guard_message: 가드레일이 준 안내 문구. 비어 있을 수 있다.
     """
+
+    guard_message: str
 
     def __init__(self, guard_message: str) -> None:
         super().__init__("입력 가드레일에 막혔다")

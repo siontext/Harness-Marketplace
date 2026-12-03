@@ -93,6 +93,25 @@ Python 3.11 기준이다. 포맷과 import 정리는 Ruff가 맡는다 (`python-
 - 비공개 메서드를 공개 메서드 사이에 끼우지 않는다. 공개 메서드를 다 읽으면 그 클래스가 하는 일이 보여야 한다.
 - 모듈 수준 상수는 import 다음, 클래스 앞에 둔다.
 
+### 필드 선언과 생성자
+
+**`__init__`을 직접 쓰는 클래스는 필드를 클래스 맨 위에 이름과 타입으로 선언하고, 값은 `__init__`에서 넣는다.** Java·Kotlin처럼 클래스 맨 위만 보면 어떤 필드가 있는지 보인다.
+
+```python
+class OrderService(OrderUseCase):
+    _orders: OrderRepository
+    _clock: Clock
+
+    def __init__(self, orders: OrderRepository, clock: Clock) -> None:
+        self._orders = orders
+        self._clock = clock
+```
+
+- `__init__`에서 만드는 필드는 빠짐없이 선언한다. 예외 클래스와 테스트용 가짜도 같다.
+- 이런 클래스는 선언하는 줄에 값을 넣지 않는다 (`_items: list[str] = []` ✕). 그 값을 모든 객체가 같이 쓴다. 상수와 Enum 값은 필드 선언이 아니므로 값을 적는다.
+- dataclass와 pydantic 모델("데이터 모델")은 생성자를 만들어 주므로 `__init__`을 쓰지 않는다. 기본값은 선언하는 줄에 적는다. pydantic 모델인 프레임워크 클래스를 물려받을 때도 같다.
+- setter(`set_status()`, `@status.setter`)를 만들지 않는다. 상태를 바꿀 때는 뜻이 있는 이름의 메서드로 바꾼다 (`core:oop-principles`의 "캡슐화").
+
 ## 타입 표시
 
 - **모든 메서드·함수**의 인자와 반환값에 타입을 적는다. 반환이 없으면 `-> None`.
@@ -209,6 +228,8 @@ class ProductNotFoundError(AppError):
         product_id: 찾지 못한 상품 번호.
     """
 
+    product_id: str
+
     def __init__(self, product_id: str) -> None:
         super().__init__(f"상품을 찾을 수 없다: product_id={product_id}")
         self.product_id = product_id
@@ -280,6 +301,8 @@ LLM은 이 독스트링을 읽고 도구를 쓸지 정한다. 사람용 설명�
 ```python
 class ProductTools:
     """상품 유스케이스를 부르는 도구 묶음. 공개 메서드 하나가 도구 하나다."""
+
+    _products: ProductUseCase
 
     def __init__(self, products: ProductUseCase) -> None:
         self._products = products

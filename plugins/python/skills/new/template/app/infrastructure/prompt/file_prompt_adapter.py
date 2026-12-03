@@ -17,6 +17,8 @@ class PromptNotFoundError(LookupError):
         file_name: 찾지 못한 파일 이름.
     """
 
+    file_name: str
+
     def __init__(self, file_name: str) -> None:
         super().__init__(f"프롬프트 파일이 없다: {file_name}")
         self.file_name = file_name
@@ -24,6 +26,8 @@ class PromptNotFoundError(LookupError):
 
 class FilePromptAdapter(PromptStore):
     """app/prompts/<이름>.md 파일에서 프롬프트를 읽는다."""
+
+    _prompt_dir: Path
 
     def __init__(self, prompt_dir: Path = PROMPT_DIR) -> None:
         self._prompt_dir = prompt_dir

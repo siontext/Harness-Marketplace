@@ -94,6 +94,8 @@ agent = create_agent(..., middleware=[UpstreamErrorMiddleware()])
 class OrderTools:
     """주문 유스케이스를 부르는 도구 묶음. 공개 메서드 하나가 도구 하나다."""
 
+    _orders: OrderUseCase
+
     def __init__(self, orders: OrderUseCase) -> None:
         self._orders = orders
 

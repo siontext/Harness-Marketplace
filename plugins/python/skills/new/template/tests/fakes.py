@@ -72,6 +72,8 @@ class FakeToolCallingModel(GenericFakeChatModel):
 class FakeLlmProvider(LlmProvider):
     """정해 둔 채팅 모델을 돌려주는 가짜 LLM 창구."""
 
+    _model: BaseChatModel
+
     def __init__(self, model: BaseChatModel) -> None:
         self._model = model
 
@@ -98,6 +100,13 @@ class FakeGuardrail(Guardrail):
         checked_outputs: 출력 검사에 들어온 문장들.
     """
 
+    _input_results: dict[str, GuardResult]
+    _output_results: dict[str, GuardResult]
+    _input_delay: float
+    _output_delay: float
+    checked_inputs: list[str]
+    checked_outputs: list[str]
+
     def __init__(
         self,
         input_results: dict[str, GuardResult] | None = None,
@@ -110,8 +119,8 @@ class FakeGuardrail(Guardrail):
         self._output_results = output_results or {}
         self._input_delay = input_delay
         self._output_delay = output_delay
-        self.checked_inputs: list[str] = []
-        self.checked_outputs: list[str] = []
+        self.checked_inputs = []
+        self.checked_outputs = []
 
     @override
     async def check_input(self, text: str) -> GuardResult:

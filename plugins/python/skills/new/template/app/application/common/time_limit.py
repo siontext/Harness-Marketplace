@@ -12,6 +12,8 @@ T = TypeVar("T")
 class TimeLimit:
     """흐름 전체(첫 항목부터 마지막 항목까지)에 시간 제한을 건다."""
 
+    _seconds: float
+
     def __init__(self, seconds: float) -> None:
         """시간 제한을 정한다.
 

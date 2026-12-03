@@ -24,6 +24,8 @@ class PlatformLoadError(RuntimeError):
         platform: 불러오지 못한 PLATFORM 값.
     """
 
+    platform: str
+
     def __init__(self, platform: str) -> None:
         super().__init__(f"연결 창구를 불러오지 못했다: PLATFORM={platform}")
         self.platform = platform

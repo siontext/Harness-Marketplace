@@ -20,6 +20,9 @@ class GlobalExceptionHandler:
     적지 않고 ErrorRuleBook에 묻는다.
     """
 
+    _rules: ErrorRuleBook
+    _failures: FailureLogger
+
     def __init__(self) -> None:
         # 설정도 바꿔 끼울 구현도 없는 도우미라 받지 않고 여기서 만든다.
         self._rules = ErrorRuleBook()

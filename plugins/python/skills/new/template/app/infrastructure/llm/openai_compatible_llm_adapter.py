@@ -12,6 +12,8 @@ from app.infrastructure.settings import Settings
 class OpenAiCompatibleLlmAdapter(LlmProvider):
     """.env의 OpenAI 호환 API로 채팅 모델을 만든다."""
 
+    _settings: Settings
+
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
