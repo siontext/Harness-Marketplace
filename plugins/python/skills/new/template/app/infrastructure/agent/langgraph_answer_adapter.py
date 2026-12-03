@@ -12,6 +12,7 @@ from langchain.agents.middleware import AgentMiddleware, ModelRequest, ModelResp
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 from langchain_core.tools import BaseTool
+from langgraph.graph.state import CompiledStateGraph
 from typing_extensions import override
 
 from app.application.agent.port import AnswerGenerator
@@ -20,6 +21,8 @@ from app.common.errors import UpstreamError
 
 class LangGraphAnswerAdapter(AnswerGenerator):
     """create_agent로 만든 에이전트가 낸 답을 글자 조각으로 내놓는다."""
+
+    _agent: CompiledStateGraph
 
     def __init__(
         self, model: BaseChatModel, tools: Sequence[BaseTool], system_prompt: str

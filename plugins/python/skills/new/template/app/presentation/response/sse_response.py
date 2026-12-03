@@ -31,6 +31,9 @@ class SseResponse(StreamingResponse):
     바로 돌려준다.
     """
 
+    _rules: ErrorRuleBook
+    _failures: FailureLogger
+
     def __init__(
         self, sentences: AsyncIterator[str], conversation_id: str, request: Request
     ) -> None:

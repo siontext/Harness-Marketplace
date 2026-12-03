@@ -14,6 +14,10 @@ pytestmark = pytest.mark.anyio
 class _Items:
     """항목마다 정해 둔 시간만큼 기다렸다 내놓고, 닫혔는지 기록하는 흐름."""
 
+    _items: tuple[str, ...]
+    _delay: float
+    closed: bool
+
     def __init__(self, *items: str, delay: float = 0) -> None:
         self._items = items
         self._delay = delay
