@@ -123,6 +123,8 @@ class InvalidStateValueError(AppError):
         key: 잘못된 State 키 이름. 값은 사용자 글일 수 있어 담지 않는다.
     """
 
+    key: str
+
     def __init__(self, key: str) -> None:
         super().__init__(f"State 값이 없거나 잘못됐다: key={key}")
         self.key = key
@@ -178,6 +180,8 @@ class InconsistentReviewResponseError(ValueError):
         is_passed: 들어온 통과 여부.
     """
 
+    is_passed: bool
+
     def __init__(self, is_passed: bool) -> None:
         super().__init__(f"검토 응답 값이 앞뒤가 안 맞다: is_passed={is_passed}")
         self.is_passed = is_passed
@@ -226,6 +230,8 @@ class ReviewNode:
 
     State를 읽고 State에 합칠 칸을 돌려준다.
     """
+
+    _review: ReviewUseCase
 
     def __init__(self, review: ReviewUseCase) -> None:
         self._review = review
@@ -407,6 +413,9 @@ class Clock(ABC):
 
 # app/application/order/service.py
 class OrderService(OrderUseCase):
+    _orders: OrderRepository
+    _clock: Clock
+
     def __init__(self, orders: OrderRepository, clock: Clock) -> None:
         self._orders = orders
         self._clock = clock
@@ -473,6 +482,11 @@ class ChatUseCase(ABC):
 
 # app/application/agent/service.py
 class ChatService(ChatUseCase):
+    _answers: AnswerGenerator
+    _guardrail: Guardrail
+    _time_limit: TimeLimit
+    _sentences: SentenceSplitter
+
     def __init__(self, answers: AnswerGenerator, guardrail: Guardrail, time_limit: TimeLimit) -> None:
         self._answers = answers
         self._guardrail = guardrail
@@ -516,6 +530,8 @@ class AnswerGenerator(ABC):
 
 # app/infrastructure/agent/langgraph_answer_adapter.py — 어댑터 (뼈대에 있다)
 class LangGraphAnswerAdapter(AnswerGenerator):
+    _agent: CompiledStateGraph
+
     def __init__(self, model: BaseChatModel, tools: Sequence[BaseTool], system_prompt: str) -> None:
         self._agent = create_agent(..., middleware=[UpstreamErrorMiddleware()])
 
@@ -547,6 +563,9 @@ async for text in self._answers.stream(checked.text):
 ```python
 class Container:
     """연결 창구 묶음과 설정으로 서비스를 조립한다. 서버 시작 때 한 번 만든다."""
+
+    _platform: Platform
+    _settings: Settings
 
     def __init__(self, platform: Platform, settings: Settings) -> None:
         self._platform = platform
@@ -594,6 +613,8 @@ class OrderNotFoundError(AppError):
     Attributes:
         order_id: 찾지 못한 주문 번호.
     """
+
+    order_id: str
 
     def __init__(self, order_id: str) -> None:
         super().__init__(f"주문을 찾을 수 없다: order_id={order_id}")
